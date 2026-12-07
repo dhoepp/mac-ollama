@@ -18,8 +18,8 @@ not part of the background script:
 ```
 
 The script finds Homebrew on its own afterwards, so you do not need to edit your
-shell profile for it. If Homebrew is missing, the script stops right away and
-says so.
+shell profile for it. If Homebrew is missing, the install stops and reports it
+through the webhook (and the log) instead of the terminal.
 
 ### Step 2: one line, fully in the background
 
@@ -27,18 +27,21 @@ Downloads the script, installs Ollama and its service, pulls the model, and
 posts the result to your webhook, all detached:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/dhoepp/mac-ollama/v1.0.3/install-ollama.sh -o install-ollama.sh && WEBHOOK_URL='https://your-webhook-url' bash install-ollama.sh --background
+curl -fsSL https://raw.githubusercontent.com/dhoepp/mac-ollama/v1.0.4/install-ollama.sh -o install-ollama.sh && WEBHOOK_URL='https://your-webhook-url' bash install-ollama.sh --background
 ```
 
 Leave out `WEBHOOK_URL='...'` if you don't want a status message. The prompt
-returns immediately and the install continues without further input.
+returns immediately and you can close the Terminal window: everything,
+including the Homebrew check, runs detached. Success and failure (such as a
+missing Homebrew) are both posted to the webhook. Without a webhook, read
+`~/Library/Logs/ollama-install.log`.
 
 ### Read it first
 
 Pin the URL to a tag or commit so the file cannot change under you.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/dhoepp/mac-ollama/v1.0.3/install-ollama.sh -o install-ollama.sh
+curl -fsSL https://raw.githubusercontent.com/dhoepp/mac-ollama/v1.0.4/install-ollama.sh -o install-ollama.sh
 less install-ollama.sh
 bash install-ollama.sh
 ```

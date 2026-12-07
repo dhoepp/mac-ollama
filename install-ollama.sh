@@ -47,7 +47,10 @@ load_brew() {
   return 1
 }
 
-BREW_HELP="Homebrew is required but not found. Install it first (see the README), then re-run this script."
+# Homebrew is installed separately; this script never does it. The check runs
+# in the detached process, so a missing Homebrew is reported through the
+# webhook (and the log) instead of the terminal.
+BREW_HELP="Homebrew is not installed. Install it from https://brew.sh, then re-run this script."
 
 BACKGROUND=0
 UNINSTALL=0
@@ -68,10 +71,6 @@ if [ "$UNINSTALL" = 1 ]; then
   say "Done. Models in ~/.ollama were left in place."
   exit 0
 fi
-
-# Fail fast if Homebrew is missing, so you see it in the terminal instead of
-# only in the log. Homebrew is installed separately; this script never does it.
-load_brew || { echo "error: $BREW_HELP" >&2; exit 1; }
 
 # Detach: re-run this script in the background, kept awake with caffeinate,
 # and return immediately. Progress goes to $INSTALL_LOG.
@@ -105,7 +104,7 @@ post_status() {
   [ -n "$WEBHOOK_URL" ] || return 0
   local elapsed=$(( $(date +%s) - START_TS ))
   local host body text
-  host="$(hostname -s)"
+  host="$(hostname -s 2>/dev/null || hostname 2>/dev/null || echo unknown)"
   case "$WEBHOOK_URL" in
     https://discord.com/api/webhooks/*|https://discordapp.com/api/webhooks/*)
       # Discord needs a "content" field; a plain status object is rejected.
