@@ -3,31 +3,42 @@
 One script that installs [Ollama](https://ollama.com) on macOS as a quiet,
 low-priority background service and pulls the models you choose.
 
-Requires macOS and an administrator account. If [Homebrew](https://brew.sh) is
-missing, the script installs it first (it asks for your password once) and skips
-that step when Homebrew is already there.
+Requires macOS and [Homebrew](https://brew.sh).
 
 ## Install
 
-### One line
+### Step 1: Homebrew (once, manual)
 
-Downloads the script, installs Homebrew if needed, installs Ollama, pulls the
-model in the background, and posts the result to your webhook:
+Skip this if `brew --version` already works. Otherwise run Homebrew's official
+installer yourself. It asks for your administrator password, which is why it is
+not part of the background script:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/dhoepp/mac-ollama/v1.0.2/install-ollama.sh -o install-ollama.sh && WEBHOOK_URL='https://your-webhook-url' bash install-ollama.sh --background
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 ```
 
-Leave out `WEBHOOK_URL='...'` if you don't want a status message. Homebrew is
-installed in the foreground so it can ask for your password; the rest then
-detaches and returns you to the prompt.
+The script finds Homebrew on its own afterwards, so you do not need to edit your
+shell profile for it. If Homebrew is missing, the script stops right away and
+says so.
+
+### Step 2: one line, fully in the background
+
+Downloads the script, installs Ollama and its service, pulls the model, and
+posts the result to your webhook, all detached:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/dhoepp/mac-ollama/v1.0.3/install-ollama.sh -o install-ollama.sh && WEBHOOK_URL='https://your-webhook-url' bash install-ollama.sh --background
+```
+
+Leave out `WEBHOOK_URL='...'` if you don't want a status message. The prompt
+returns immediately and the install continues without further input.
 
 ### Read it first
 
 Pin the URL to a tag or commit so the file cannot change under you.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/dhoepp/mac-ollama/v1.0.2/install-ollama.sh -o install-ollama.sh
+curl -fsSL https://raw.githubusercontent.com/dhoepp/mac-ollama/v1.0.3/install-ollama.sh -o install-ollama.sh
 less install-ollama.sh
 bash install-ollama.sh
 ```

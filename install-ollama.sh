@@ -47,22 +47,7 @@ load_brew() {
   return 1
 }
 
-# Skip if Homebrew is present; otherwise install it with the official
-# installer. This runs in the foreground (before any detaching) because the
-# installer needs your admin password. Needs an administrator account.
-ensure_brew() {
-  if load_brew; then say "Homebrew already installed, skipping"; return 0; fi
-  say "Homebrew not found. Installing it (you may be asked for your password)."
-  if [ -t 0 ]; then sudo -v || { echo "error: administrator access is required to install Homebrew" >&2; exit 1; }; fi
-  # Keep the sudo ticket alive while the installer runs (it can take minutes).
-  ( while kill -0 "$$" 2>/dev/null; do sudo -n true 2>/dev/null; sleep 50; done ) &
-  local keepalive=$!
-  NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" \
-    || { kill "$keepalive" 2>/dev/null || true; echo "error: Homebrew install failed" >&2; exit 1; }
-  kill "$keepalive" 2>/dev/null || true
-  load_brew || { echo "error: Homebrew installed but not found; open a new Terminal and re-run" >&2; exit 1; }
-  say "Homebrew installed"
-}
+BREW_HELP="Homebrew is required but not found. Install it first (see the README), then re-run this script."
 
 BACKGROUND=0
 UNINSTALL=0
@@ -84,8 +69,9 @@ if [ "$UNINSTALL" = 1 ]; then
   exit 0
 fi
 
-# Homebrew first, in the foreground, so a password prompt can be answered.
-ensure_brew
+# Fail fast if Homebrew is missing, so you see it in the terminal instead of
+# only in the log. Homebrew is installed separately; this script never does it.
+load_brew || { echo "error: $BREW_HELP" >&2; exit 1; }
 
 # Detach: re-run this script in the background, kept awake with caffeinate,
 # and return immediately. Progress goes to $INSTALL_LOG.
@@ -148,7 +134,7 @@ die() { ERR_MSG="$*"; printf 'error: %s\n' "$*" >&2; exit 1; }
 [ "$(uname -m)" = "arm64" ] || say "warning: not Apple silicon; models will run on the CPU and be slow"
 
 STEP="checking Homebrew"
-load_brew || die "Homebrew not found. Re-run this script to install it, or install it from https://brew.sh."
+load_brew || die "$BREW_HELP"
 
 if [ -d "/Applications/Ollama.app" ]; then
   say "warning: Ollama.app is installed. Quit it and remove it from Login Items, or it will fight this service for port 11434."
