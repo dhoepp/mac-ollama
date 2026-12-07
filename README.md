@@ -11,7 +11,7 @@ Download, read it, then run it. Pin the URL to a tag or commit so the file
 cannot change under you.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/OWNER/REPO/TAG/install-ollama.sh -o install-ollama.sh
+curl -fsSL https://raw.githubusercontent.com/dhoepp/mac-ollama/v1.0.1/install-ollama.sh -o install-ollama.sh
 less install-ollama.sh
 bash install-ollama.sh
 ```
