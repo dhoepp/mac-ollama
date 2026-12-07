@@ -36,6 +36,34 @@ WEBHOOK_URL="${WEBHOOK_URL:-}"
 
 say() { printf '==> %s\n' "$*"; }
 
+# Put an already-installed Homebrew on PATH (it is not there in fresh shells
+# or launchd jobs on Apple silicon). Returns 1 if Homebrew is not installed.
+load_brew() {
+  command -v brew >/dev/null 2>&1 && return 0
+  local b
+  for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+    if [ -x "$b" ]; then eval "$("$b" shellenv)"; return 0; fi
+  done
+  return 1
+}
+
+# Skip if Homebrew is present; otherwise install it with the official
+# installer. This runs in the foreground (before any detaching) because the
+# installer needs your admin password. Needs an administrator account.
+ensure_brew() {
+  if load_brew; then say "Homebrew already installed, skipping"; return 0; fi
+  say "Homebrew not found. Installing it (you may be asked for your password)."
+  if [ -t 0 ]; then sudo -v || { echo "error: administrator access is required to install Homebrew" >&2; exit 1; }; fi
+  # Keep the sudo ticket alive while the installer runs (it can take minutes).
+  ( while kill -0 "$$" 2>/dev/null; do sudo -n true 2>/dev/null; sleep 50; done ) &
+  local keepalive=$!
+  NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" \
+    || { kill "$keepalive" 2>/dev/null || true; echo "error: Homebrew install failed" >&2; exit 1; }
+  kill "$keepalive" 2>/dev/null || true
+  load_brew || { echo "error: Homebrew installed but not found; open a new Terminal and re-run" >&2; exit 1; }
+  say "Homebrew installed"
+}
+
 BACKGROUND=0
 UNINSTALL=0
 for arg in "$@"; do
@@ -55,6 +83,9 @@ if [ "$UNINSTALL" = 1 ]; then
   say "Done. Models in ~/.ollama were left in place."
   exit 0
 fi
+
+# Homebrew first, in the foreground, so a password prompt can be answered.
+ensure_brew
 
 # Detach: re-run this script in the background, kept awake with caffeinate,
 # and return immediately. Progress goes to $INSTALL_LOG.
@@ -117,7 +148,7 @@ die() { ERR_MSG="$*"; printf 'error: %s\n' "$*" >&2; exit 1; }
 [ "$(uname -m)" = "arm64" ] || say "warning: not Apple silicon; models will run on the CPU and be slow"
 
 STEP="checking Homebrew"
-command -v brew >/dev/null 2>&1 || die "Homebrew is required. Install it from https://brew.sh, then re-run this script."
+load_brew || die "Homebrew not found. Re-run this script to install it, or install it from https://brew.sh."
 
 if [ -d "/Applications/Ollama.app" ]; then
   say "warning: Ollama.app is installed. Quit it and remove it from Login Items, or it will fight this service for port 11434."

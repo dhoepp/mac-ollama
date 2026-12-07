@@ -3,15 +3,31 @@
 One script that installs [Ollama](https://ollama.com) on macOS as a quiet,
 low-priority background service and pulls the models you choose.
 
-Requires macOS and [Homebrew](https://brew.sh).
+Requires macOS and an administrator account. If [Homebrew](https://brew.sh) is
+missing, the script installs it first (it asks for your password once) and skips
+that step when Homebrew is already there.
 
 ## Install
 
-Download, read it, then run it. Pin the URL to a tag or commit so the file
-cannot change under you.
+### One line
+
+Downloads the script, installs Homebrew if needed, installs Ollama, pulls the
+model in the background, and posts the result to your webhook:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/dhoepp/mac-ollama/v1.0.1/install-ollama.sh -o install-ollama.sh
+curl -fsSL https://raw.githubusercontent.com/dhoepp/mac-ollama/v1.0.2/install-ollama.sh -o install-ollama.sh && WEBHOOK_URL='https://your-webhook-url' bash install-ollama.sh --background
+```
+
+Leave out `WEBHOOK_URL='...'` if you don't want a status message. Homebrew is
+installed in the foreground so it can ask for your password; the rest then
+detaches and returns you to the prompt.
+
+### Read it first
+
+Pin the URL to a tag or commit so the file cannot change under you.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/dhoepp/mac-ollama/v1.0.2/install-ollama.sh -o install-ollama.sh
 less install-ollama.sh
 bash install-ollama.sh
 ```
